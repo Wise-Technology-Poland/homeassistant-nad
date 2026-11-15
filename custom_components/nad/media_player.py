@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 
-from aiodiscover.discovery import _LOGGER
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
     MediaPlayerEntity,
@@ -113,9 +112,8 @@ class NAD(CoordinatorEntity, MediaPlayerEntity):
                 data.get(self.zone + ".Mute", "").lower() == "on"
             )
 
-            volume = data.get(self.zone + ".Volume")
-            if volume is not None and volume.lstrip("-").isnumeric():
-                volume = float(volume)
+            volume = self._parse_volume(data.get(self.zone + ".Volume"))
+            if volume is not None:
                 self._attr_volume_level = self.calc_volume(volume)
             else:
                 # Some receivers cannot report the volume, e.g. C 356BEE,
@@ -146,26 +144,29 @@ class NAD(CoordinatorEntity, MediaPlayerEntity):
     def volume_up(self) -> None:
         """Volume up the media player."""
         response = self.coordinator.exec_command(self.zone + ".Volume", "+")
-        if response is not None and response.lstrip("-").isnumeric():
-            self._attr_volume_level = self.calc_volume(float(response))
+        parsed_volume = self._parse_volume(response)
+        if parsed_volume is not None:
+            self._attr_volume_level = self.calc_volume(parsed_volume)
         self._attr_available = True
         self.schedule_update_ha_state()
 
     def volume_down(self) -> None:
         """Volume down the media player."""
         response = self.coordinator.exec_command(self.zone + ".Volume", "-")
-        if response is not None and response.lstrip("-").isnumeric():
-            self._attr_volume_level = self.calc_volume(float(response))
+        parsed_volume = self._parse_volume(response)
+        if parsed_volume is not None:
+            self._attr_volume_level = self.calc_volume(parsed_volume)
         self._attr_available = True
         self.schedule_update_ha_state()
 
     def set_volume_level(self, volume: float) -> None:
         """Set volume level, range 0..1."""
         response = self.coordinator.exec_command(
-            self.zone + ".Volume", "=", int(self.calc_db(volume))
+            self.zone + ".Volume", "=", round(self.calc_db(volume))
         )
-        if response is not None and response.lstrip("-").isnumeric():
-            self._attr_volume_level = self.calc_volume(float(response))
+        parsed_volume = self._parse_volume(response)
+        if parsed_volume is not None:
+            self._attr_volume_level = self.calc_volume(parsed_volume)
             self.schedule_update_ha_state()
 
     def mute_volume(self, mute: bool) -> None:
@@ -214,23 +215,40 @@ class NAD(CoordinatorEntity, MediaPlayerEntity):
         """Return if entity is available."""
         return self._attr_available is not False
 
+    @staticmethod
+    def _parse_volume(value):
+        """Parse a volume value reported by the receiver.
+
+        NAD receivers report volume in dB, which can be negative and
+        fractional (e.g. ``-30.5``) or positive above 0 dB. Return a float
+        or None when the receiver did not report a usable value.
+        """
+        if value is None:
+            return None
+        try:
+            return float(str(value))
+        except (TypeError, ValueError):
+            return None
+
     def calc_volume(self, decibel):
         """Calculate the volume given the decibel.
 
-        Return the volume (0..1).
+        Return the volume (0..1), clamped to the configured range.
         """
-        return abs(self._min_volume - decibel) / abs(
-            self._min_volume - self._max_volume
+        if self._min_volume == self._max_volume:
+            return 0.0
+        ratio = (float(decibel) - self._min_volume) / (
+            self._max_volume - self._min_volume
         )
+        return min(1.0, max(0.0, ratio))
 
     def calc_db(self, volume):
         """Calculate the decibel given the volume.
 
-        Return the dB.
+        Return the dB, clamped to the configured range.
         """
-        return self._min_volume + round(
-            abs(self._min_volume - self._max_volume) * volume
-        )
+        volume = min(1.0, max(0.0, volume))
+        return self._min_volume + (self._max_volume - self._min_volume) * volume
 
 
 class NADMain(NAD):

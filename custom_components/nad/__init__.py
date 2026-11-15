@@ -281,8 +281,13 @@ class NADReceiverCoordinator(DataUpdateCoordinator):
         data["Main.Power"] = power_state
 
         for command in self._listener_commands:
-            if command not in data:
+            if command in data:
+                continue
+            try:
                 data[command] = self.exec_command(command, "?")
+            except CommandNotSupportedError:
+                _LOGGER.debug("NAD receiver does not support %s, skipping", command)
+                continue
 
         return data
 

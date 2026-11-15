@@ -9,6 +9,8 @@ This fork exists to stabilize the `nad` Home Assistant custom integration used w
 - Keep listener command state per coordinator instance instead of using a shared class-level list.
 - Prevent `media_player` setup from crashing when `Main.Source` is temporarily unavailable during startup.
 - Add defensive `None` checks around power, mute, and source command responses.
+- Accept fractional/signed volume values (dB, e.g. `-30.5`) when parsing the reported volume, and clamp volume mapping to the configured min/max range.
+- Isolate per-command errors during polling so a single unsupported query no longer aborts the whole 5-second data refresh.
 
 ## HACS deployment
 
