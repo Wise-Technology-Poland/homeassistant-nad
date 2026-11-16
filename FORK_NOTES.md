@@ -11,6 +11,7 @@ This fork exists to stabilize the `nad` Home Assistant custom integration used w
 - Add defensive `None` checks around power, mute, and source command responses.
 - Accept fractional/signed volume values (dB, e.g. `-30.5`) when parsing the reported volume, and clamp volume mapping to the configured min/max range.
 - Isolate per-command errors during polling so a single unsupported query no longer aborts the whole 5-second data refresh.
+- Vendor a `telnetlib`-free telnet transport (``receiver.py``) for the T785, because the ``nad_receiver`` wheel uses ``telnetlib`` which was removed in Python 3.13 (Home Assistant 2025+).
 
 ## HACS deployment
 

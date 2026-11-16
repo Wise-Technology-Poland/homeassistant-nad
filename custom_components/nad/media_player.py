@@ -17,7 +17,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from nad_receiver import NADReceiver, NADReceiverTCP, NADReceiverTelnet
+from .receiver import NADReceiver, NADReceiverTCP, NADReceiverTelnet
 
 from . import NADReceiverCoordinator
 from .const import (

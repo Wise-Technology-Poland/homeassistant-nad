@@ -25,7 +25,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
 )
-from nad_receiver import NADReceiver, NADReceiverTCP, NADReceiverTelnet
+from .receiver import NADReceiver, NADReceiverTCP, NADReceiverTelnet
 
 from . import NADReceiverCoordinator
 from .const import (

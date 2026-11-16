@@ -24,7 +24,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import entity_registry
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from nad_receiver import NADReceiver, NADReceiverTCP, NADReceiverTelnet
+from .receiver import NADReceiver, NADReceiverTCP, NADReceiverTelnet
 
 from .const import (
     CONF_SERIAL_PORT,
