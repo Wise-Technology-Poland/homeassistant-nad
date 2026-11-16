@@ -6,9 +6,6 @@ import logging
 from datetime import timedelta
 from typing import Any, Callable, Optional
 
-import homeassistant.helpers.config_validation as cv
-import serial
-import voluptuous as vol
 from homeassistant.components.media_player.const import MediaPlayerState
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
@@ -208,8 +205,6 @@ class NADReceiverCoordinator(DataUpdateCoordinator):
 
         while True:
             attempt += 1
-            if self.config[CONF_TYPE] == CONF_TYPE_SERIAL:
-                self.receiver.transport.ser.reset_input_buffer()
 
             try:
                 msg = self.receiver.transport.communicate(cmd)
@@ -232,7 +227,7 @@ class NADReceiverCoordinator(DataUpdateCoordinator):
             except UnicodeDecodeError as ex:
                 _LOGGER.error(ex)
                 return None
-            except (IOError, OSError, serial.SerialException) as ex:
+            except (IOError, OSError) as ex:
                 last_error = ex
                 if not allow_retry or attempt > 1:
                     raise
@@ -257,7 +252,7 @@ class NADReceiverCoordinator(DataUpdateCoordinator):
         except CommandNotSupportedError:
             _LOGGER.debug("NAD receiver does not support Main.Power")
             return self.data or {}
-        except (IOError, OSError, serial.SerialException) as ex:
+        except (IOError, OSError) as ex:
             self._consecutive_failures += 1
             _LOGGER.warning(
                 "Error communicating with NAD Receiver, keeping last state: %s", ex
@@ -326,7 +321,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             raise ConfigEntryNotReady(f"Unable to connect to NAD receiver")
 
         _LOGGER.info("NAD receiver is available")
-    except (serial.SerialException, OSError, IOError) as ex:
+    except (OSError, IOError) as ex:
         raise ConfigEntryNotReady(f"Unable to connect to NAD receiver") from ex
 
     entry.runtime_data = receiver_coordinator

@@ -7,8 +7,6 @@ import os
 from typing import Any
 
 import homeassistant.helpers.config_validation as cv
-import serial
-import serial.tools.list_ports
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TYPE, UnitOfSoundPressure
@@ -45,6 +43,19 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _list_serial_ports():
+    """List serial ports if pyserial is available.
+
+    pyserial is not part of the core image, so importing it lazily keeps the
+    rest of the integration importable when it is absent.
+    """
+    try:
+        import serial.tools.list_ports  # noqa: F401
+    except ImportError:
+        return []
+    return list(serial.tools.list_ports.comports())
 
 STEP_SETUP_TELNET_SCHEMA = vol.Schema(
     {
@@ -123,7 +134,7 @@ class NADReceiverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors:
                 return self.async_create_entry(title=title, data=data, options=options)
 
-        ports = await self.hass.async_add_executor_job(serial.tools.list_ports.comports)
+        ports = await self.hass.async_add_executor_job(_list_serial_ports)
         list_of_ports = {}
         for port in ports:
             list_of_ports[port.device] = (
@@ -191,7 +202,7 @@ class NADReceiverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 receiver = NADReceiver(serial_port)
                 model = self.exec_command("Main.Model", "?")
-            except (serial.SerialException, CommandNotSupportedError):
+            except (OSError, CommandNotSupportedError):
                 errors["base"] = "cannot_connect"
             else:
                 model = receiver.main_model("?")
